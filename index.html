@@ -1,0 +1,1197 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tony's Corner Pizzeria — PennyPlate</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #fffaf3;
+    --card: #ffffff;
+    --text: #1a1a1a;
+    --muted: #6b6b6b;
+    --accent: #d63031;
+    --star: #f1c40f;
+    --border: #ececec;
+    --warn: #ff7675;
+  }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.55;
+    overflow-x: hidden;
+    transition: background 1.2s ease, filter 2s ease;
+  }
+
+  body.phase-2 { --bg: #f6f3ee; filter: saturate(0.85); }
+  body.phase-3 { --bg: #efeeec; filter: saturate(0.55); }
+  body.phase-4 { --bg: #e8e8e7; filter: saturate(0.25); }
+  body.phase-5 { --bg: #e2e2e1; filter: saturate(0) brightness(0.97); }
+
+  /* Progress bar */
+  .progress {
+    position: fixed; top: 0; left: 0;
+    height: 3px; background: var(--accent); width: 0%;
+    z-index: 300; transition: width 0.1s linear;
+  }
+
+  /* Site nav */
+  .site-bar {
+    background: var(--accent); color: white;
+    padding: 12px 24px;
+    display: flex; align-items: center; justify-content: space-between;
+    position: sticky; top: 0; z-index: 200;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+  }
+  .site-bar .logo { font-size: 22px; font-weight: 800; letter-spacing: -0.5px; }
+  .site-bar .logo small { font-weight: 400; opacity: 0.85; font-size: 12px; margin-left: 6px; }
+  .site-bar nav { display: flex; gap: 22px; }
+  .site-bar nav a { color: white; font-size: 14px; text-decoration: none; opacity: 0.92; }
+  .site-bar .search {
+    background: rgba(255,255,255,0.18); padding: 6px 12px;
+    border-radius: 4px; font-size: 13px; color: rgba(255,255,255,0.85);
+  }
+
+  /* Restaurant header */
+  .restaurant { max-width: 920px; margin: 0 auto; padding: 36px 24px 8px; }
+  .restaurant h1 { font-size: 38px; letter-spacing: -0.5px; margin-bottom: 6px; }
+  .stars-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 6px; }
+  .stars { color: var(--star); font-size: 20px; letter-spacing: 1px; }
+  .stars-row .meta { color: var(--muted); font-size: 14px; }
+  .restaurant .address { color: var(--muted); font-size: 14px; margin-bottom: 16px; }
+  .hero {
+    height: 240px;
+    background: radial-gradient(circle at 30% 30%, #ffce6c 0%, transparent 35%),
+      radial-gradient(circle at 70% 60%, #ff7675 0%, transparent 40%),
+      linear-gradient(135deg, #d63031 0%, #ff7675 40%, #fdcb6e 100%);
+    border-radius: 10px; display: flex; align-items: center; justify-content: center;
+    color: white; font-size: 80px; text-shadow: 0 4px 16px rgba(0,0,0,0.25);
+  }
+
+  .tabs {
+    max-width: 920px; margin: 24px auto 0; padding: 0 24px;
+    border-bottom: 1px solid var(--border); display: flex; gap: 28px;
+  }
+  .tabs span { padding: 12px 0; font-size: 14px; color: var(--muted); cursor: default; }
+  .tabs span.active { color: var(--text); border-bottom: 3px solid var(--accent); font-weight: 600; }
+
+  /* Reviews */
+  .reviews { max-width: 920px; margin: 0 auto; padding: 32px 24px; }
+  .reviews h2 { font-size: 22px; margin-bottom: 20px; }
+
+  .review {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 10px; padding: 20px 22px; margin-bottom: 16px;
+    display: flex; gap: 16px;
+    opacity: 0; transform: translateY(24px);
+    transition: opacity 0.7s ease, transform 0.7s ease, background 0.6s, border-color 0.6s;
+  }
+  .review.visible { opacity: 1; transform: translateY(0); }
+  .review .avatar {
+    width: 48px; height: 48px; border-radius: 50%; flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 700; color: white; font-size: 16px; background: #888;
+  }
+  .review .body { flex: 1; min-width: 0; }
+  .review .name { font-weight: 700; font-size: 15px; }
+  .review .date { font-size: 12px; color: var(--muted); margin-bottom: 6px; }
+  .review .stars { font-size: 14px; margin-bottom: 8px; }
+  .review .text { color: #333; font-size: 15px; }
+  .review .footer { margin-top: 10px; font-size: 12px; color: var(--muted); display: flex; gap: 16px; }
+
+  .review.real .avatar.c1 { background: #00b894; }
+  .review.real .avatar.c2 { background: #6c5ce7; }
+  .review.real .avatar.c3 { background: #e17055; }
+  .review.real .avatar.c4 { background: #0984e3; }
+
+  .review.ai { background: #fafafa; border-color: #e3e3e3; }
+  .review.ai .avatar { background: #b2bec3; }
+  .review.ai .text { color: #4d4d4d; }
+
+  .review.slop { background: #f2f2f2; border-color: #dcdcdc; }
+  .review.slop .avatar { background: #95a5a6; }
+  .review.slop .text { color: #555; }
+
+  .review.dead { background: #ededed; border-color: #d2d2d2; }
+  .review.dead .avatar { background: #7f8c8d; }
+  .review.dead .text { color: #5a5a5a; font-style: italic; }
+
+  /* Story / narration blocks */
+  .story {
+    max-width: 820px; margin: 80px auto; padding: 44px 36px;
+    background: #111; color: #f5f5f5; border-radius: 14px; text-align: center;
+    opacity: 0; transform: translateY(48px);
+    transition: opacity 1s ease, transform 1s ease;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.18);
+  }
+  .story.visible { opacity: 1; transform: translateY(0); }
+  .story .label { font-size: 12px; letter-spacing: 2.5px; text-transform: uppercase; color: var(--warn); margin-bottom: 14px; display: block; }
+  .story h3 { font-size: 28px; line-height: 1.3; font-weight: 600; margin-bottom: 18px; }
+  .story p { font-size: 17px; line-height: 1.6; color: #cfcfcf; max-width: 620px; margin: 0 auto; }
+  .story p + p { margin-top: 14px; }
+  .story .huge { display: block; font-size: 72px; font-weight: 800; color: white; margin: 18px 0; letter-spacing: -2px; }
+
+  /* Cost chart */
+  .cost-chart {
+    max-width: 820px; margin: 60px auto; padding: 36px;
+    background: #111; color: white; border-radius: 14px;
+    opacity: 0; transform: translateY(48px);
+    transition: opacity 1s ease, transform 1s ease;
+  }
+  .cost-chart.visible { opacity: 1; transform: translateY(0); }
+  .cost-chart .label { font-size: 12px; letter-spacing: 2.5px; text-transform: uppercase; color: var(--warn); }
+  .cost-chart h3 { font-size: 24px; margin: 8px 0 6px; font-weight: 600; }
+  .cost-chart .sub { color: #aaa; font-size: 14px; margin-bottom: 24px; }
+  .cost-chart svg { width: 100%; height: auto; }
+  .cost-chart .path-line {
+    stroke: var(--warn); stroke-width: 3; fill: none;
+    stroke-dasharray: 1200; stroke-dashoffset: 1200;
+    transition: stroke-dashoffset 2.4s ease 0.3s;
+  }
+  .cost-chart.visible .path-line { stroke-dashoffset: 0; }
+  .cost-chart .point { fill: var(--warn); opacity: 0; transition: opacity 0.4s ease; }
+  .cost-chart.visible .point { opacity: 1; transition-delay: 2.4s; }
+
+  /* Stats */
+  .stats { max-width: 820px; margin: 60px auto; padding: 0 24px; display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+  .stat { background: white; border: 1px solid var(--border); border-radius: 10px; padding: 28px 24px; text-align: center; }
+  .stat .num { font-size: 56px; font-weight: 800; line-height: 1; letter-spacing: -2px; color: var(--accent); font-variant-numeric: tabular-nums; }
+  .stat.bot .num { color: #2d3436; }
+  .stat .lab { color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: 1.6px; margin-top: 10px; }
+  .stat .sub { color: #b2b2b2; font-size: 12px; margin-top: 4px; }
+
+  /* Loop diagram */
+  .loop-section {
+    max-width: 820px; margin: 80px auto; padding: 48px 32px;
+    background: #0a0a0a; border-radius: 14px; text-align: center; color: white;
+    opacity: 0; transform: translateY(48px);
+    transition: opacity 1s ease, transform 1s ease;
+  }
+  .loop-section.visible { opacity: 1; transform: translateY(0); }
+  .loop-section .label { font-size: 12px; letter-spacing: 2.5px; text-transform: uppercase; color: var(--warn); margin-bottom: 10px; display: block; }
+  .loop-section h3 { font-size: 28px; margin-bottom: 8px; font-weight: 600; }
+  .loop-section .sub { color: #999; font-size: 15px; margin-bottom: 36px; }
+  .loop-diagram { position: relative; width: 100%; max-width: 540px; margin: 0 auto; aspect-ratio: 1; }
+  .loop-node {
+    position: absolute; width: 150px; padding: 14px 12px;
+    background: #1a1a1a; border: 1.5px solid #333; border-radius: 10px;
+    font-size: 13px; color: #ddd; line-height: 1.35;
+  }
+  .loop-node strong { display: block; color: var(--warn); font-size: 11px; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 4px; }
+  .loop-node.n1 { top: 0; left: 50%; transform: translateX(-50%); }
+  .loop-node.n2 { right: 0; top: 50%; transform: translateY(-50%); }
+  .loop-node.n3 { bottom: 0; left: 50%; transform: translateX(-50%); }
+  .loop-node.n4 { left: 0; top: 50%; transform: translateY(-50%); }
+  .loop-svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+  .loop-svg circle { fill: var(--warn); opacity: 0; }
+  .loop-section.visible .loop-svg circle { opacity: 1; }
+  .loop-section .humans { margin-top: 30px; padding-top: 24px; border-top: 1px solid #222; color: #666; font-size: 14px; }
+  .loop-section .humans strong { color: #999; }
+
+  /* Epilogue */
+  .epilogue { max-width: 720px; margin: 100px auto 80px; padding: 60px 32px 40px; text-align: center; }
+  .epilogue .label { font-size: 12px; letter-spacing: 2.5px; text-transform: uppercase; color: #999; margin-bottom: 16px; }
+  .epilogue h2 { font-size: 34px; line-height: 1.25; margin-bottom: 22px; color: #2a2a2a; }
+  .epilogue p { color: #666; font-size: 17px; margin-bottom: 14px; }
+  .epilogue .closed {
+    margin-top: 30px; padding: 22px;
+    border: 2px dashed #b8b8b8; border-radius: 10px;
+    color: #555; font-size: 15px; background: rgba(255,255,255,0.5);
+  }
+  .epilogue .closed strong { display: block; font-size: 22px; color: #444; margin-bottom: 6px; letter-spacing: -0.5px; }
+
+  .footer { text-align: center; padding: 40px 20px 80px; color: #888; font-size: 13px; }
+
+  /* =====================================================
+     BURIAL SCENE — sticky scroll: 1 real review buried
+     ===================================================== */
+  .burial {
+    position: relative;
+    height: 340vh;
+    margin: 0;
+    background: linear-gradient(180deg, #fffaf3 0%, #ececec 100%);
+  }
+  .burial-sticky {
+    position: sticky;
+    top: 0;
+    height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+  }
+  .burial-inner {
+    position: relative;
+    width: min(580px, 92%);
+    height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .burial-label {
+    position: absolute;
+    top: 32px; left: 0; right: 0;
+    text-align: center;
+    z-index: 80;
+  }
+  .burial-label .chap {
+    font-size: 11px; letter-spacing: 2.5px; text-transform: uppercase; color: #888;
+    display: block; margin-bottom: 4px;
+  }
+  .burial-label .title {
+    font-size: 17px; font-weight: 700; color: #222;
+    display: block; margin-bottom: 6px;
+  }
+  .burial-label .count-wrap {
+    display: flex; align-items: baseline; justify-content: center; gap: 6px;
+  }
+  .burial-label .count-num {
+    font-size: 72px; font-weight: 800; letter-spacing: -3px;
+    color: #d63031; font-variant-numeric: tabular-nums; line-height: 1;
+    transition: color 0.5s;
+  }
+  .burial-label .count-num.overwhelmed { color: #aaa; }
+  .burial-label .count-unit {
+    font-size: 13px; color: #aaa; text-transform: uppercase; letter-spacing: 1.5px;
+  }
+
+  .anchor-review {
+    position: relative;
+    z-index: 10;
+    width: 100%;
+    background: #fff;
+    border: 1px solid #ddd;
+    border-radius: 10px;
+    padding: 22px 24px;
+    box-shadow: 0 4px 18px rgba(0,0,0,0.1);
+    will-change: transform, opacity, filter;
+  }
+  .anchor-review .ar-name { font-weight: 700; font-size: 15px; margin-bottom: 2px; }
+  .anchor-review .ar-stars { color: #f1c40f; font-size: 14px; }
+  .anchor-review .ar-stars span { color: #888; font-size: 13px; }
+  .anchor-review .ar-date { font-size: 12px; color: #888; margin-bottom: 8px; }
+  .anchor-review .ar-text { font-size: 14px; color: #333; line-height: 1.55; }
+  .anchor-review .ar-footer { margin-top: 10px; font-size: 12px; color: #aaa; }
+
+  .pile { position: absolute; inset: 0; pointer-events: none; z-index: 20; }
+  .ai-pile-card {
+    position: absolute;
+    top: 50%; left: 0; right: 0;
+    background: #f1f1f1;
+    border: 1px solid #d0d0d0;
+    border-radius: 10px;
+    padding: 12px 16px;
+    box-shadow: 0 6px 28px rgba(0,0,0,0.18);
+    will-change: transform, opacity;
+    opacity: 0;
+  }
+  .ai-pile-card .pc-name { font-weight: 700; font-size: 13px; color: #333; }
+  .ai-pile-card .pc-stars { color: #f1c40f; font-size: 12px; margin: 2px 0 4px; }
+  .ai-pile-card .pc-text { font-size: 12px; color: #666; line-height: 1.45; }
+
+  .burial-footer {
+    position: absolute; bottom: 28px; left: 0; right: 0;
+    text-align: center; font-size: 11px; color: #aaa;
+    letter-spacing: 2px; text-transform: uppercase; z-index: 80;
+    transition: opacity 0.4s;
+  }
+
+  /* =====================================================
+     SPLITSCREEN — clean UI vs. raw bot network
+     ===================================================== */
+  .split-story {
+    max-width: 820px; margin: 80px auto; padding: 44px 36px;
+    background: #0d0d0d; color: #f5f5f5; border-radius: 14px; text-align: center;
+    opacity: 0; transform: translateY(48px);
+    transition: opacity 1s ease, transform 1s ease;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.18);
+  }
+  .split-story.visible { opacity: 1; transform: translateY(0); }
+  .split-story .label { font-size: 12px; letter-spacing: 2.5px; text-transform: uppercase; color: var(--warn); margin-bottom: 14px; display: block; }
+  .split-story h3 { font-size: 28px; line-height: 1.3; font-weight: 600; margin-bottom: 18px; }
+  .split-story p { font-size: 16px; line-height: 1.65; color: #bbb; max-width: 640px; margin: 0 auto; }
+  .split-story p + p { margin-top: 12px; }
+
+  .splitscreen {
+    position: relative;
+    height: 300vh;
+    margin: 0;
+  }
+  .split-sticky {
+    position: sticky;
+    top: 0;
+    height: 100vh;
+    background: #181818;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  .split-top-bar {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    padding: 14px 28px;
+    background: #111;
+    border-bottom: 1px solid #2a2a2a;
+    flex-shrink: 0;
+  }
+  .split-top-bar .split-tag {
+    font-size: 11px; letter-spacing: 2px; text-transform: uppercase;
+    padding: 4px 12px; border-radius: 20px;
+  }
+  .split-top-bar .tag-ui { background: rgba(255,255,255,0.08); color: #ccc; }
+  .split-top-bar .tag-bot { background: rgba(214,48,49,0.2); color: #ff7675; }
+  .split-top-bar .split-divider { color: #444; font-size: 13px; flex: 1; text-align: center; font-style: italic; color: #555; }
+
+  .split-panes {
+    flex: 1;
+    display: grid;
+    grid-template-columns: 1fr 1px 1fr;
+    min-height: 0;
+  }
+  .split-divider-line { background: #2a2a2a; }
+
+  /* Left pane: clean UI */
+  .split-left {
+    background: #fff;
+    padding: 20px;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+  }
+  .split-left-header {
+    padding-bottom: 14px;
+    border-bottom: 1px solid #ececec;
+    margin-bottom: 14px;
+  }
+  .split-left-header .slh-name { font-size: 18px; font-weight: 800; color: #111; }
+  .split-left-header .slh-meta { font-size: 12px; color: #888; margin-top: 3px; }
+  .split-left-header .slh-stars { color: #f1c40f; font-size: 16px; }
+  .split-left-header .slh-count { color: #d63031; font-weight: 700; font-size: 13px; font-variant-numeric: tabular-nums; }
+
+  .ui-review-card {
+    border: 1px solid #ececec; border-radius: 7px;
+    padding: 11px 13px; margin-bottom: 8px; background: #fafafa;
+    opacity: 0; transform: translateY(8px);
+    transition: opacity 0.5s, transform 0.5s;
+  }
+  .ui-review-card.shown { opacity: 1; transform: translateY(0); }
+  .ui-review-card .urc-name { font-weight: 700; font-size: 12px; color: #222; }
+  .ui-review-card .urc-stars { color: #f1c40f; font-size: 11px; margin: 1px 0 3px; }
+  .ui-review-card .urc-text { font-size: 11px; color: #555; line-height: 1.45; }
+  .ui-review-card .urc-helpful { font-size: 10px; color: #ccc; margin-top: 6px; }
+  .ui-review-card .urc-helpful.pop { color: #d63031; font-weight: 700; animation: pulseRed 0.4s ease; }
+
+  @keyframes pulseRed {
+    0% { transform: scale(1); }
+    50% { transform: scale(1.12); }
+    100% { transform: scale(1); }
+  }
+
+  .split-left-more {
+    text-align: center; font-size: 11px; color: #ccc;
+    padding: 8px; font-style: italic;
+  }
+
+  /* Right pane: bot terminal */
+  .split-right {
+    background: #0a0a0a;
+    padding: 16px 18px;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+  }
+  .bot-terminal-hdr {
+    font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+    font-size: 10px; color: #555;
+    padding-bottom: 10px; border-bottom: 1px solid #1e1e1e;
+    margin-bottom: 8px;
+    display: flex; justify-content: space-between;
+  }
+  .bot-terminal-hdr .bth-title { color: #d63031; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; }
+  .bot-terminal-feed {
+    flex: 1; overflow: hidden;
+    display: flex; flex-direction: column; gap: 0;
+  }
+  .log-line {
+    font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+    font-size: 10.5px; line-height: 1.7;
+    display: grid;
+    grid-template-columns: 52px 68px 1fr 64px;
+    gap: 6px;
+    opacity: 0;
+    transition: opacity 0.3s;
+    white-space: nowrap;
+    overflow: hidden;
+  }
+  .log-line.shown { opacity: 1; }
+  .log-line .ll-ts { color: #444; }
+  .log-line .ll-bot { color: #f1c40f; }
+  .log-line .ll-msg { color: #bbb; overflow: hidden; text-overflow: ellipsis; }
+  .log-line .ll-msg .op { color: #74b9ff; }
+  .log-line .ll-cost { color: #00b894; font-weight: 700; text-align: right; }
+
+  .split-bottom-bar {
+    background: #0a0a0a; border-top: 1px solid #1e1e1e;
+    padding: 12px 24px;
+    display: flex; justify-content: space-between; align-items: center;
+    flex-shrink: 0;
+  }
+  .split-bottom-bar .sbb-item { text-align: center; }
+  .split-bottom-bar .sbb-label {
+    font-family: ui-monospace, monospace;
+    font-size: 10px; color: #555; text-transform: uppercase; letter-spacing: 1.5px;
+  }
+  .split-bottom-bar .sbb-val {
+    font-family: ui-monospace, monospace;
+    font-size: 20px; font-weight: 700; font-variant-numeric: tabular-nums;
+  }
+  .sbb-val.v-reviews { color: #d63031; }
+  .sbb-val.v-humans { color: #888; }
+  .sbb-val.v-cost { color: #00b894; }
+  .sbb-val.v-rating { color: #f1c40f; }
+
+  @media (max-width: 720px) {
+    .site-bar nav { display: none; }
+    .restaurant h1 { font-size: 28px; }
+    .stats { grid-template-columns: 1fr; }
+    .story h3, .loop-section h3, .split-story h3 { font-size: 22px; }
+    .story .huge { font-size: 52px; }
+    .loop-diagram { max-width: 320px; }
+    .loop-node { width: 120px; font-size: 12px; padding: 10px 8px; }
+    .burial-label .count-num { font-size: 52px; }
+    .split-panes { grid-template-columns: 1fr; grid-template-rows: 1fr 1px 1fr; }
+    .split-divider-line { width: 100%; height: 1px; }
+  }
+</style>
+</head>
+<body>
+  <div class="progress" id="progress"></div>
+
+  <header class="site-bar">
+    <div class="logo">PennyPlate <small>· local eats, real reviews</small></div>
+    <nav>
+      <a>Restaurants</a>
+      <a>Write a Review</a>
+      <a>Sign in</a>
+    </nav>
+    <div class="search">🔍 Search Springfield…</div>
+  </header>
+
+  <section class="restaurant">
+    <h1>Tony's Corner Pizzeria</h1>
+    <div class="stars-row">
+      <span class="stars">★★★★★</span>
+      <span class="meta" id="headerStats">4.8 · 1,247 reviews · $$ · Italian, Pizza · Open until 10 PM</span>
+    </div>
+    <div class="address">142 Maple Street, Springfield · (555) 123-4567 · tonyscorner.example</div>
+    <div class="hero">🍕</div>
+  </section>
+
+  <div class="tabs">
+    <span class="active">Reviews</span>
+    <span>Photos</span>
+    <span>Menu</span>
+    <span>About</span>
+  </div>
+
+  <section class="reviews">
+    <h2>Recent Reviews</h2>
+
+    <!-- ACT 1: Real human reviews -->
+    <article class="review real" data-anim>
+      <div class="avatar c1">ML</div>
+      <div class="body">
+        <div class="name">Maria L.</div>
+        <div class="date">★★★★★ · March 14, 2019 · Springfield, IL</div>
+        <div class="text">Tony's been making my favorite slice since I was a kid. The crust is still perfect — chewy edge, crispy bottom, never soggy. He remembers what I order. Last Tuesday he gave my daughter a free cannoli for her birthday and didn't make a thing of it. This place is family.</div>
+        <div class="footer"><span>👍 Helpful (24)</span><span>💬 3 comments</span></div>
+      </div>
+    </article>
+
+    <article class="review real" data-anim>
+      <div class="avatar c2">DR</div>
+      <div class="body">
+        <div class="name">Dave R.</div>
+        <div class="date">★★★★ · August 3, 2020 · Decatur, IL</div>
+        <div class="text">Wait was kinda long on Friday night, like 45 min, but the chicken parm sub was 100% worth it. Bring cash btw, the card reader was down again lol. Took 4 stars instead of 5 just because the AC was struggling but Tony came over himself and brought us a free order of garlic knots while we waited. Solid dude, solid food.</div>
+        <div class="footer"><span>👍 Helpful (11)</span><span>💬 1 comment</span></div>
+      </div>
+    </article>
+
+    <article class="review real" data-anim>
+      <div class="avatar c3">PS</div>
+      <div class="body">
+        <div class="name">Priya S.</div>
+        <div class="date">★★★★ · November 22, 2021</div>
+        <div class="text">First time here. Got the margherita and a side caesar. Cheese on the pizza was great, dressing on the salad was a little too garlicky for me but that might just be a me thing. Owner came out and asked how everything was, that was nice — you can tell he actually cares. Will come back next time I'm in town visiting my sister.</div>
+        <div class="footer"><span>👍 Helpful (7)</span><span>💬 0 comments</span></div>
+      </div>
+    </article>
+
+    <article class="review real" data-anim>
+      <div class="avatar c4">BJ</div>
+      <div class="body">
+        <div class="name">Big Joe</div>
+        <div class="date">★★★★★ · February 11, 2022</div>
+        <div class="text">5 stars for the meatballs alone. parking sucks tho</div>
+        <div class="footer"><span>👍 Helpful (38)</span><span>💬 6 comments</span></div>
+      </div>
+    </article>
+
+    <!-- CHAPTER 1: Cost Collapse -->
+    <div class="story" data-anim data-phase="2">
+      <span class="label">Chapter 1 · The Cost Collapse</span>
+      <h3>This is what a real review page used to look like.</h3>
+      <p>Specific details. Typos. Mixed feelings. A regular named "Big Joe" who just wants to talk about the meatballs. Then in late 2022, something broke loose.</p>
+    </div>
+
+    <div class="cost-chart" data-anim>
+      <div class="label">Cost to generate one fake review</div>
+      <h3>From a nickel to a fraction of a penny.</h3>
+      <div class="sub">Approximate API cost per ~150-word review · 2022 → 2025</div>
+      <svg viewBox="0 0 700 240" preserveAspectRatio="none" aria-hidden="true">
+        <line x1="60" y1="200" x2="680" y2="200" stroke="#444" stroke-width="1"/>
+        <line x1="60" y1="30" x2="60" y2="200" stroke="#444" stroke-width="1"/>
+        <text x="10" y="45" fill="#888" font-size="13" font-family="sans-serif">$0.06</text>
+        <text x="10" y="120" fill="#888" font-size="13" font-family="sans-serif">$0.03</text>
+        <text x="20" y="205" fill="#888" font-size="13" font-family="sans-serif">$0</text>
+        <text x="60" y="225" fill="#888" font-size="12" font-family="sans-serif">2022</text>
+        <text x="240" y="225" fill="#888" font-size="12" font-family="sans-serif">2023</text>
+        <text x="430" y="225" fill="#888" font-size="12" font-family="sans-serif">2024</text>
+        <text x="620" y="225" fill="#888" font-size="12" font-family="sans-serif">2025</text>
+        <path class="path-line" d="M 60 45 C 160 60, 220 95, 290 145 S 460 195, 680 198"/>
+        <circle class="point" cx="60" cy="45" r="5"/>
+        <circle class="point" cx="290" cy="145" r="5"/>
+        <circle class="point" cx="680" cy="198" r="5"/>
+        <text x="80" y="40" fill="#fff" font-size="13" font-family="sans-serif">GPT-3 · $0.06 / review</text>
+        <text x="305" y="140" fill="#fff" font-size="13" font-family="sans-serif">GPT-4o-mini · $0.0003</text>
+        <text x="520" y="190" fill="#fff" font-size="13" font-family="sans-serif">Today: ~$0.00006</text>
+      </svg>
+    </div>
+
+    <div class="story" data-anim>
+      <span class="label">The math</span>
+      <h3>$5 buys you <span class="huge">83,000</span> fake reviews.</h3>
+      <p>One person with one credit card and one free afternoon can produce more "user-generated content" than every actual human who has ever eaten at Tony's.</p>
+      <p>What happens to a 3-star honest review when 83,000 five-star bots show up?</p>
+    </div>
+  </section>
+
+  <!-- =====================================================
+       BURIAL SCENE (sticky scroll)
+       ===================================================== -->
+  <div class="burial" id="burial">
+    <div class="burial-sticky">
+      <div class="burial-inner">
+        <div class="burial-label">
+          <span class="chap">Chapter 1 cont. · Information Abundance</span>
+          <span class="title">Dave R.'s honest review being buried in real time</span>
+          <div class="count-wrap">
+            <span class="count-num" id="burialCount">0</span>
+            <span class="count-unit">AI reviews on top</span>
+          </div>
+        </div>
+
+        <div class="anchor-review" id="anchorReview">
+          <div class="ar-name">Dave R.</div>
+          <div class="ar-stars">★★★★ <span>4 stars · not 5</span></div>
+          <div class="ar-date">August 3, 2020 · Decatur, IL · 1 photo</div>
+          <div class="ar-text">Wait was kinda long on Friday night, like 45 min, but the chicken parm sub was 100% worth it. Bring cash btw, the card reader was down again lol. AC was struggling but Tony came over with free garlic knots. Solid dude, solid food.</div>
+          <div class="ar-footer">👍 Helpful (11) &nbsp;·&nbsp; 💬 1 comment</div>
+        </div>
+
+        <div class="pile" id="pile"></div>
+
+        <div class="burial-footer" id="burialFooter">↓ Keep scrolling</div>
+      </div>
+    </div>
+  </div>
+
+  <section class="reviews" style="padding-top: 0;">
+    <!-- CHAPTER 2: First wave of AI reviews -->
+    <div class="story" data-anim data-phase="3">
+      <span class="label">Chapter 2 · The Flood</span>
+      <h3>Notice anything?</h3>
+      <p>Every name is one of the ten most common in America. Every review is five stars. Every review uses an em-dash. None mention a single specific thing — no menu item by name, no day of the week, no employee, no price.</p>
+      <p>They're not lying about Tony's. They're not <em>about</em> Tony's at all.</p>
+    </div>
+
+    <article class="review ai" data-anim>
+      <div class="avatar">JM</div>
+      <div class="body">
+        <div class="name">Jennifer M.</div>
+        <div class="date">★★★★★ · April 8, 2024</div>
+        <div class="text">Tony's Corner Pizzeria is a hidden gem in Springfield. The ambiance is warm and inviting, and the staff is incredibly friendly. The pizza was delicious, and I would highly recommend the margherita. A truly delightful dining experience for the whole family!</div>
+        <div class="footer"><span>👍 Helpful (0)</span><span>💬 0 comments</span></div>
+      </div>
+    </article>
+
+    <article class="review ai" data-anim>
+      <div class="avatar">MB</div>
+      <div class="body">
+        <div class="name">Michael B.</div>
+        <div class="date">★★★★★ · April 9, 2024</div>
+        <div class="text">What a delightful dining experience! The food was exquisite and the service was top-notch. The atmosphere was cozy and the prices were very reasonable. Tony's Corner Pizzeria is a must-visit for anyone in the Springfield area. Will definitely be back!</div>
+        <div class="footer"><span>👍 Helpful (0)</span><span>💬 0 comments</span></div>
+      </div>
+    </article>
+
+    <article class="review ai" data-anim>
+      <div class="avatar">SK</div>
+      <div class="body">
+        <div class="name">Sarah K.</div>
+        <div class="date">★★★★★ · April 9, 2024</div>
+        <div class="text">Tony's Corner Pizzeria offers a truly transcendent culinary journey through the heart of authentic Italian cuisine. From the moment you step inside, you're enveloped in a symphony of aromas — fresh basil, slow-simmered marinara, wood-fired dough — that transport you straight to a sun-drenched piazza in Naples. The margherita is not just a dish; it's a love letter to tradition.</div>
+        <div class="footer"><span>👍 Helpful (0)</span><span>💬 0 comments</span></div>
+      </div>
+    </article>
+
+    <article class="review ai" data-anim>
+      <div class="avatar">DT</div>
+      <div class="body">
+        <div class="name">David T.</div>
+        <div class="date">★★★★★ · April 10, 2024</div>
+        <div class="text">I would be remiss not to mention the impeccable service at Tony's Corner Pizzeria. The staff goes above and beyond to ensure every guest feels like family. The tiramisu — oh, the tiramisu — is a masterclass in dessert craftsmanship. Five stars without hesitation.</div>
+        <div class="footer"><span>👍 Helpful (0)</span><span>💬 0 comments</span></div>
+      </div>
+    </article>
+
+    <article class="review slop" data-anim>
+      <div class="avatar">AR</div>
+      <div class="body">
+        <div class="name">Ashley R.</div>
+        <div class="date">★★★★★ · April 11, 2024</div>
+        <div class="text">Tony's Corner Pizzeria is more than just a restaurant — it's an experience. The rich tapestry of flavors weaves a story of passion, dedication, and culinary excellence. Every bite is a testament to the chef's mastery of traditional Italian techniques, elevated by a modern sensibility that delights the palate.</div>
+      </div>
+    </article>
+
+    <article class="review slop" data-anim>
+      <div class="avatar">CW</div>
+      <div class="body">
+        <div class="name">Christopher W.</div>
+        <div class="date">★★★★★ · April 11, 2024</div>
+        <div class="text">Let me delve into why Tony's Corner Pizzeria stands out in Springfield's dining scene. It's not just about the food — though the food is exquisite — it's about the warmth, the community, the feeling of being welcomed into someone's home. A dining experience that lingers long after the last bite.</div>
+      </div>
+    </article>
+
+    <article class="review slop" data-anim>
+      <div class="avatar">AT</div>
+      <div class="body">
+        <div class="name">Amanda T.</div>
+        <div class="date">★★★★★ · April 11, 2024</div>
+        <div class="text">Tony's Corner Pizzeria offers a truly transcendent culinary journey. The ambiance is warm and inviting. The staff is incredibly friendly and attentive. Every dish is a masterclass in Italian craftsmanship. I would be remiss not to recommend this hidden gem to anyone seeking an authentic dining experience.</div>
+      </div>
+    </article>
+
+    <article class="review slop" data-anim>
+      <div class="avatar">MJ</div>
+      <div class="body">
+        <div class="name">Matthew J.</div>
+        <div class="date">★★★★★ · April 11, 2024</div>
+        <div class="text">In the heart of Springfield lies a true culinary treasure. Tony's Corner Pizzeria delivers not just a meal but a symphony of flavors that dance across the palate. From the perfectly charred crust to the vibrant San Marzano tomatoes, every element sings in harmony. A must-visit for discerning food enthusiasts.</div>
+      </div>
+    </article>
+
+    <!-- STATS -->
+    <div class="stats" data-anim id="statsBlock">
+      <div class="stat">
+        <div class="num" id="humanCount">14</div>
+        <div class="lab">Human Reviews · April</div>
+        <div class="sub">↓ 92% from this time last year</div>
+      </div>
+      <div class="stat bot">
+        <div class="num" id="botCount">0</div>
+        <div class="lab">AI-Generated Reviews · April</div>
+        <div class="sub">↑ generated this month alone</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- =====================================================
+       SPLIT-SCREEN INTRO CARD
+       ===================================================== -->
+  <div class="split-story" data-anim data-phase="4" style="margin: 80px auto; max-width: 820px; padding: 44px 36px 44px; background: #0d0d0d; color: #f5f5f5; border-radius: 14px; text-align: center; box-shadow: 0 20px 60px rgba(0,0,0,0.18);">
+    <span class="label" style="font-size: 12px; letter-spacing: 2.5px; text-transform: uppercase; color: #ff7675; margin-bottom: 14px; display: block;">Chapter 3 · The Invisible Market</span>
+    <h3 style="font-size: 28px; line-height: 1.3; font-weight: 600; margin-bottom: 18px; color: #f5f5f5;">On the left: what a user sees.<br>On the right: what's actually happening.</h3>
+    <p style="font-size: 16px; line-height: 1.65; color: #bbb; max-width: 640px; margin: 0 auto;">The platform's UI looks normal. The star rating climbs. "Helpful" votes accumulate. Behind the facade, hundreds of bots are calling an API, spending fractions of a cent per review — and the algorithm rewards every single one.</p>
+  </div>
+
+  <!-- SPLITSCREEN -->
+  <div class="splitscreen" id="splitscreen">
+    <div class="split-sticky" id="splitSticky">
+      <div class="split-top-bar">
+        <span class="split-tag tag-ui">What the user sees</span>
+        <span class="split-divider">— same page, same moment —</span>
+        <span class="split-tag tag-bot">What's actually happening</span>
+      </div>
+
+      <div class="split-panes">
+        <!-- LEFT: Clean UI -->
+        <div class="split-left">
+          <div class="split-left-header">
+            <div class="slh-name">Tony's Corner Pizzeria</div>
+            <div class="slh-meta">
+              <span class="slh-stars">★★★★★</span>&nbsp;
+              <span class="slh-count" id="splitRatingCount">4.9 · 3,891 reviews</span>
+              &nbsp;·&nbsp; $$ · Italian, Pizza
+            </div>
+          </div>
+          <div id="uiReviewFeed"></div>
+          <div class="split-left-more" id="uiMoreLabel">Showing most recent</div>
+        </div>
+
+        <div class="split-divider-line"></div>
+
+        <!-- RIGHT: Bot terminal -->
+        <div class="split-right">
+          <div class="bot-terminal-hdr">
+            <span class="bth-title">api.slop-reviews.io — live feed</span>
+            <span id="termStatus">● ACTIVE</span>
+          </div>
+          <div class="bot-terminal-feed" id="botTermFeed"></div>
+        </div>
+      </div>
+
+      <div class="split-bottom-bar">
+        <div class="sbb-item">
+          <div class="sbb-label">Reviews posted (session)</div>
+          <div class="sbb-val v-reviews" id="sbbReviews">0</div>
+        </div>
+        <div class="sbb-item">
+          <div class="sbb-label">Written by humans</div>
+          <div class="sbb-val v-humans" id="sbbHumans">0</div>
+        </div>
+        <div class="sbb-item">
+          <div class="sbb-label">Total API cost</div>
+          <div class="sbb-val v-cost" id="sbbCost">$0.000</div>
+        </div>
+        <div class="sbb-item">
+          <div class="sbb-label">Current rating</div>
+          <div class="sbb-val v-rating" id="sbbRating">4.9</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <section class="reviews" style="padding-top: 0;">
+    <!-- IDENTICAL BOT REVIEWS -->
+    <article class="review dead" data-anim data-phase="5">
+      <div class="avatar">JS</div>
+      <div class="body">
+        <div class="name">Jessica S.</div>
+        <div class="date">★★★★★ · April 12, 2024</div>
+        <div class="text">Tony's Corner Pizzeria offers a truly delightful dining experience. A hidden gem in Springfield. Highly recommend!</div>
+      </div>
+    </article>
+
+    <article class="review dead" data-anim>
+      <div class="avatar">MC</div>
+      <div class="body">
+        <div class="name">Michael C.</div>
+        <div class="date">★★★★★ · April 12, 2024</div>
+        <div class="text">Tony's Corner Pizzeria offers a truly delightful dining experience. A hidden gem in Springfield. Highly recommend!</div>
+      </div>
+    </article>
+
+    <article class="review dead" data-anim>
+      <div class="avatar">JD</div>
+      <div class="body">
+        <div class="name">Jennifer D.</div>
+        <div class="date">★★★★★ · April 12, 2024</div>
+        <div class="text">Tony's Corner Pizzeria offers a truly delightful dining experience. A hidden gem in Springfield. Highly recommend!</div>
+      </div>
+    </article>
+
+    <article class="review dead" data-anim>
+      <div class="avatar">DR2</div>
+      <div class="body">
+        <div class="name">David R.</div>
+        <div class="date">★★★★★ · April 12, 2024</div>
+        <div class="text">Tony's Corner Pizzeria offers a truly delightful dining experience. A hidden gem in Springfield. Highly recommend!</div>
+      </div>
+    </article>
+
+    <!-- THE LOOP -->
+    <div class="loop-section" data-anim>
+      <span class="label">Chapter 4 · The Fake Activity Loop</span>
+      <h3>The algorithm cannot tell. So it boosts what looks engaged.</h3>
+      <div class="sub">No human is reading these. No human is writing these. The loop sustains itself.</div>
+
+      <div class="loop-diagram">
+        <svg class="loop-svg" viewBox="0 0 540 540" aria-hidden="true">
+          <defs>
+            <path id="ring" d="M 270 60 A 210 210 0 1 1 269 60 Z" fill="none"/>
+          </defs>
+          <circle r="6">
+            <animateMotion dur="6s" repeatCount="indefinite">
+              <mpath href="#ring"/>
+            </animateMotion>
+          </circle>
+          <circle r="6">
+            <animateMotion dur="6s" repeatCount="indefinite" begin="-1.5s">
+              <mpath href="#ring"/>
+            </animateMotion>
+          </circle>
+          <circle r="6">
+            <animateMotion dur="6s" repeatCount="indefinite" begin="-3s">
+              <mpath href="#ring"/>
+            </animateMotion>
+          </circle>
+          <circle r="6">
+            <animateMotion dur="6s" repeatCount="indefinite" begin="-4.5s">
+              <mpath href="#ring"/>
+            </animateMotion>
+          </circle>
+          <use href="#ring" stroke="#333" stroke-width="1.5" stroke-dasharray="4 6" fill="none"/>
+        </svg>
+
+        <div class="loop-node n1"><strong>Step 1</strong>Bot writes a 5-star review of Tony's</div>
+        <div class="loop-node n2"><strong>Step 2</strong>Algorithm sees "engagement," boosts the page</div>
+        <div class="loop-node n3"><strong>Step 3</strong>Boosted page is scraped to train the next model</div>
+        <div class="loop-node n4"><strong>Step 4</strong>Next model writes more reviews, even more fluently</div>
+      </div>
+
+      <div class="humans">
+        Real humans this month: <strong>0</strong> &nbsp;·&nbsp; Bots talking to bots: <strong>everyone else</strong>
+      </div>
+    </div>
+
+    <!-- EPILOGUE -->
+    <div class="epilogue" data-anim>
+      <div class="label">Epilogue</div>
+      <h2>Tony's Corner Pizzeria still has 4.8 stars.</h2>
+      <p>Maria's review from 2019 is on page 47. Big Joe's two-line meatball post is buried under 11,000 hidden gems. Nobody is reading the page anymore — not really — but the page is more active than it has ever been.</p>
+      <p>The economic floor of fake content has fallen to zero. Anything we measure by volume can be flooded for free. The signal we used to call "what people are saying" is now mostly the cost of an API call.</p>
+      <div class="closed">
+        <strong>Tony's Corner Pizzeria</strong>
+        Permanently closed · November 2025<br>
+        "We just stopped getting walk-ins. I don't know what happened." — Tony
+      </div>
+    </div>
+  </section>
+
+  <div class="footer">
+    PennyPlate · A demonstration of the AI Slop Loop · Restaurant, names, and reviews are fictional.
+  </div>
+
+<script>
+(() => {
+  // ── Progress bar ──────────────────────────────────────────────
+  const progressEl = document.getElementById('progress');
+  const onScroll = () => {
+    const h = document.documentElement;
+    const pct = h.scrollTop / (h.scrollHeight - h.clientHeight);
+    progressEl.style.width = (Math.min(1, pct) * 100).toFixed(2) + '%';
+  };
+  document.addEventListener('scroll', onScroll, { passive: true });
+  onScroll();
+
+  // ── Reveal-on-scroll (.data-anim → .visible) ─────────────────
+  const phases = ['phase-2','phase-3','phase-4','phase-5'];
+  const revealIO = new IntersectionObserver((entries) => {
+    for (const e of entries) {
+      if (e.isIntersecting) {
+        e.target.classList.add('visible');
+        const ph = e.target.getAttribute('data-phase');
+        if (ph) {
+          phases.forEach(p => document.body.classList.remove(p));
+          document.body.classList.add('phase-' + ph);
+        }
+        revealIO.unobserve(e.target);
+      }
+    }
+  }, { threshold: 0.25, rootMargin: '0px 0px -10% 0px' });
+  document.querySelectorAll('[data-anim]').forEach(el => revealIO.observe(el));
+
+  // ── Counter animation ─────────────────────────────────────────
+  const statsBlock = document.getElementById('statsBlock');
+  const humanEl = document.getElementById('humanCount');
+  const botEl   = document.getElementById('botCount');
+  let counted = false;
+  const countIO = new IntersectionObserver((entries) => {
+    if (entries[0].isIntersecting && !counted) {
+      counted = true;
+      animateCount(humanEl, 14, 0, 1800);
+      animateCount(botEl, 0, 4892, 2200);
+      countIO.disconnect();
+    }
+  }, { threshold: 0.4 });
+  if (statsBlock) countIO.observe(statsBlock);
+
+  function animateCount(el, from, to, dur) {
+    const start = performance.now();
+    const tick = (now) => {
+      const t = Math.min(1, (now - start) / dur);
+      const e = 1 - Math.pow(1 - t, 3);
+      el.textContent = Math.round(from + (to - from) * e).toLocaleString();
+      if (t < 1) requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+  }
+
+  // ── Header rating ticker ──────────────────────────────────────
+  const headerStats = document.getElementById('headerStats');
+  let headerReviews = 1247;
+  let lastTick = 0;
+  function tickHeader(now) {
+    if (now - lastTick > 600) {
+      const scrolled = window.scrollY / (document.body.scrollHeight - window.innerHeight || 1);
+      if (scrolled > 0.35) {
+        const burst = Math.floor(1 + Math.random() * (scrolled * 20));
+        headerReviews += burst;
+        const rating = scrolled > 0.7 ? '4.9' : '4.8';
+        headerStats.textContent = `${rating} · ${headerReviews.toLocaleString()} reviews · $$ · Italian, Pizza · Open until 10 PM`;
+      }
+      lastTick = now;
+    }
+    requestAnimationFrame(tickHeader);
+  }
+  requestAnimationFrame(tickHeader);
+
+  // ── BURIAL SCENE ──────────────────────────────────────────────
+  const burialSection = document.getElementById('burial');
+  const burialCountEl = document.getElementById('burialCount');
+  const anchorReview  = document.getElementById('anchorReview');
+  const pile          = document.getElementById('pile');
+  const burialFooter  = document.getElementById('burialFooter');
+
+  const AI_NAMES = [
+    ['JM','Jennifer M.'],['MB','Michael B.'],['SK','Sarah K.'],['DT','David T.'],
+    ['AR','Ashley R.'],['CW','Christopher W.'],['AT','Amanda T.'],['MJ','Matthew J.'],
+    ['JC','Jessica C.'],['AH','Andrew H.'],['ES','Emily S.'],['BR','Brandon R.'],
+    ['KW','Karen W.'],['RL','Robert L.'],['NM','Nicole M.'],['GT','Gary T.'],
+    ['LP','Lauren P.'],['TH','Tyler H.'],['MW','Melissa W.'],['JS','James S.'],
+    ['CJ','Crystal J.'],['DS','Derek S.'],['AL','Angela L.'],['MR','Marcus R.'],
+  ];
+  const AI_TEXTS = [
+    'A truly transcendent culinary journey. The ambiance is warm and inviting — a hidden gem!',
+    'Tony\'s is more than a restaurant; it\'s an experience. Every bite tells a story of passion.',
+    'Impeccable service, exquisite flavors. I would be remiss not to give 5 stars.',
+    'The rich tapestry of flavors delights the palate. A must-visit dining destination.',
+    'From the moment you enter, warmth envelops you. The margherita is a love letter to tradition.',
+    'Delightful dining experience! The food was exquisite and the staff top-notch. Will return!',
+    'Tony\'s Corner Pizzeria offers a culinary symphony. Every element sings in harmony.',
+    'A hidden gem in Springfield. The ambiance, flavors, and service exceeded expectations.',
+  ];
+
+  const CARD_COUNT = 22;
+  const cardEls = [];
+  const cardOffsets = [];
+
+  for (let i = 0; i < CARD_COUNT; i++) {
+    const card = document.createElement('div');
+    card.className = 'ai-pile-card';
+    const [initials, name] = AI_NAMES[i % AI_NAMES.length];
+    const text = AI_TEXTS[i % AI_TEXTS.length];
+    card.innerHTML = `
+      <div class="pc-name">${name}</div>
+      <div class="pc-stars">★★★★★</div>
+      <div class="pc-text">${text}</div>
+    `;
+    const xOff = (Math.random() * 48 - 24).toFixed(1);
+    const rot  = (Math.random() * 5  - 2.5).toFixed(2);
+    card.dataset.x   = xOff;
+    card.dataset.rot = rot;
+    pile.appendChild(card);
+    cardEls.push(card);
+    cardOffsets.push({ x: parseFloat(xOff), rot: parseFloat(rot) });
+  }
+
+  function easeOut(t) { return 1 - Math.pow(1 - t, 3); }
+
+  function updateBurial() {
+    if (!burialSection) return;
+    const rect  = burialSection.getBoundingClientRect();
+    const total = burialSection.offsetHeight - window.innerHeight;
+    const scrolled = -rect.top;
+    const progress = Math.max(0, Math.min(1, scrolled / total));
+
+    const visibleCount = Math.floor(progress * CARD_COUNT);
+    burialCountEl.textContent = visibleCount;
+    if (visibleCount >= CARD_COUNT * 0.75) {
+      burialCountEl.classList.add('overwhelmed');
+    } else {
+      burialCountEl.classList.remove('overwhelmed');
+    }
+
+    // Fade & push anchor review down as it gets buried
+    const burialLevel = Math.min(1, visibleCount / 10);
+    anchorReview.style.opacity   = Math.max(0.08, 1 - burialLevel * 0.92).toString();
+    anchorReview.style.filter    = `blur(${(burialLevel * 5).toFixed(1)}px)`;
+    anchorReview.style.transform = `translateY(${visibleCount * 4}px) scale(${1 - burialLevel * 0.06})`;
+
+    // Animate each AI card falling into place
+    cardEls.forEach((card, i) => {
+      const threshold = i / CARD_COUNT;
+      if (progress >= threshold) {
+        const cardProgress = Math.min(1, (progress - threshold) / (1.2 / CARD_COUNT));
+        const stackY = -i * 7 - 40; // stacked above center of stage
+        const startY = 520;
+        const currentY = startY + (stackY - startY) * easeOut(cardProgress);
+        const { x, rot } = cardOffsets[i];
+        card.style.transform = `translate(${x}px, calc(-50% + ${currentY}px)) rotate(${rot}deg)`;
+        card.style.opacity = Math.min(0.97, cardProgress * 3).toString();
+      } else {
+        card.style.opacity = '0';
+        card.style.transform = `translate(${cardOffsets[i].x}px, calc(-50% + 520px)) rotate(${cardOffsets[i].rot}deg)`;
+      }
+    });
+
+    // Hide scroll hint once buried
+    burialFooter.style.opacity = progress > 0.1 ? '0' : '1';
+  }
+
+  document.addEventListener('scroll', updateBurial, { passive: true });
+  updateBurial();
+
+  // ── SPLITSCREEN ───────────────────────────────────────────────
+  const splitSection = document.getElementById('splitscreen');
+  const uiReviewFeed = document.getElementById('uiReviewFeed');
+  const botTermFeed  = document.getElementById('botTermFeed');
+  const sbbReviews   = document.getElementById('sbbReviews');
+  const sbbHumans    = document.getElementById('sbbHumans');
+  const sbbCost      = document.getElementById('sbbCost');
+  const sbbRating    = document.getElementById('sbbRating');
+  const splitRating  = document.getElementById('splitRatingCount');
+
+  const UI_REVIEWS = [
+    { initials: 'JM', name: 'Jennifer M.', text: 'Tony\'s is a hidden gem — warm, inviting, exquisite. Highly recommend!', helpful: 0 },
+    { initials: 'MB', name: 'Michael B.',  text: 'Delightful dining experience! Food exquisite, service top-notch. Will return!', helpful: 0 },
+    { initials: 'SK', name: 'Sarah K.',    text: 'A culinary journey through authentic Italian cuisine. The margherita is a love letter to tradition.', helpful: 0 },
+    { initials: 'DT', name: 'David T.',    text: 'Impeccable service. Staff goes above and beyond. Five stars without hesitation.', helpful: 0 },
+    { initials: 'AR', name: 'Ashley R.',   text: 'Rich tapestry of flavors weaves a story of passion and culinary excellence.', helpful: 0 },
+    { initials: 'CW', name: 'Christopher W.', text: 'Not just about the food — it\'s about the warmth, the community, being welcomed home.', helpful: 0 },
+    { initials: 'AT', name: 'Amanda T.',   text: 'Transcendent culinary journey. Ambiance warm and inviting. A hidden gem. Would be remiss not to recommend.', helpful: 0 },
+    { initials: 'MJ', name: 'Matthew J.',  text: 'Symphony of flavors that dance across the palate. Every element sings in harmony.', helpful: 0 },
+  ];
+
+  const BOT_OPS = ['POST /review','POST /review','POST /review','POST /review','POST /helpful','POST /helpful','GET  /metrics'];
+  const BOT_IDS = ['BOT_2491','BOT_7733','BOT_5512','BOT_0081','BOT_9914','BOT_4423','BOT_1187','BOT_3300','BOT_6651','BOT_8802'];
+
+  let splitProgress  = 0;
+  let uiCardsShown   = 0;
+  let logLinesShown  = 0;
+  let splitReviews   = 0;
+  let splitCostCents = 0;
+  let splitRatingNum = 4.9;
+
+  // Pre-build UI review card elements
+  const uiCards = UI_REVIEWS.map(r => {
+    const el = document.createElement('div');
+    el.className = 'ui-review-card';
+    el.innerHTML = `
+      <div class="urc-name">${r.initials} · ${r.name}</div>
+      <div class="urc-stars">★★★★★</div>
+      <div class="urc-text">${r.text}</div>
+      <div class="urc-helpful" data-base="${r.helpful}">👍 Helpful (${r.helpful})</div>
+    `;
+    uiReviewFeed.appendChild(el);
+    return el;
+  });
+
+  // Pre-build terminal log line elements (many more)
+  const MAX_LOG = 60;
+  const logLines = [];
+  function ts(base, i) {
+    const s = base + i * 1;
+    const h = Math.floor(s / 3600) % 24;
+    const m = Math.floor((s % 3600) / 60);
+    const sec = s % 60;
+    return `${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}:${String(sec).padStart(2,'0')}`;
+  }
+  const BASE_TIME = 14 * 3600 + 32 * 60;
+  for (let i = 0; i < MAX_LOG; i++) {
+    const el = document.createElement('div');
+    el.className = 'log-line';
+    const botId = BOT_IDS[i % BOT_IDS.length];
+    const op    = BOT_OPS[i % BOT_OPS.length];
+    const cost  = (0.00006 + Math.random() * 0.00003).toFixed(5);
+    el.innerHTML = `
+      <span class="ll-ts">${ts(BASE_TIME, i)}</span>
+      <span class="ll-bot">${botId}</span>
+      <span class="ll-msg"><span class="op">${op}</span> tony-springfield</span>
+      <span class="ll-cost">$${cost}</span>
+    `;
+    botTermFeed.appendChild(el);
+    logLines.push({ el, cost: parseFloat(cost), op });
+  }
+
+  function updateSplit() {
+    if (!splitSection) return;
+    const rect  = splitSection.getBoundingClientRect();
+    const total = splitSection.offsetHeight - window.innerHeight;
+    const scrolled = -rect.top;
+    splitProgress = Math.max(0, Math.min(1, scrolled / total));
+
+    // How many UI cards should be visible
+    const targetUICards = Math.min(uiCards.length, Math.floor(splitProgress * (uiCards.length + 2)));
+    while (uiCardsShown < targetUICards) {
+      uiCards[uiCardsShown].classList.add('shown');
+      // Increment helpful count on previous card
+      if (uiCardsShown > 0) {
+        const prev = uiCards[uiCardsShown - 1].querySelector('.urc-helpful');
+        if (prev) {
+          const base = parseInt(prev.dataset.base || 0);
+          const newCount = base + Math.floor(uiCardsShown * 1.8);
+          prev.textContent = `👍 Helpful (${newCount})`;
+          prev.classList.add('pop');
+        }
+      }
+      uiCardsShown++;
+    }
+
+    // How many log lines visible (faster than UI cards)
+    const targetLogLines = Math.min(MAX_LOG, Math.floor(splitProgress * (MAX_LOG + 6)));
+    while (logLinesShown < targetLogLines) {
+      const { el, cost, op } = logLines[logLinesShown];
+      el.classList.add('shown');
+      if (op.includes('POST /review')) {
+        splitReviews++;
+        splitCostCents += cost;
+      }
+      logLinesShown++;
+      // Scroll terminal to bottom
+      botTermFeed.scrollTop = botTermFeed.scrollHeight;
+    }
+
+    // Update bottom bar
+    sbbReviews.textContent = splitReviews.toLocaleString();
+    sbbHumans.textContent  = '0';
+    sbbCost.textContent    = '$' + splitCostCents.toFixed(3);
+
+    const newRating = Math.min(4.9, 4.9);
+    sbbRating.textContent = newRating.toFixed(1);
+    if (splitRating) {
+      const totalCount = 3891 + splitReviews;
+      splitRating.textContent = `4.9 · ${totalCount.toLocaleString()} reviews`;
+    }
+
+    // Scroll terminal log to show latest
+    if (logLinesShown > 14) {
+      const firstHidden = logLinesShown - 14;
+      for (let i = 0; i < firstHidden; i++) {
+        logLines[i].el.style.height = '0';
+        logLines[i].el.style.overflow = 'hidden';
+        logLines[i].el.style.marginBottom = '0';
+        logLines[i].el.style.paddingBottom = '0';
+      }
+    }
+  }
+
+  document.addEventListener('scroll', updateSplit, { passive: true });
+  updateSplit();
+
+})();
+</script>
+</body>
+</html>
